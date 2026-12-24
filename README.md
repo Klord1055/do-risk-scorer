@@ -34,3 +34,7 @@ pytest -q
 ```
 
 Built by Klord Fernandez Cayetano.
+
+## Tests and known-answer evals
+
+`python -m pytest -q` runs the unit tests, 16 hand-calculated eval cases with their controls, and 18 stress tests (random companies across every slider, tower settings that could never finish, hostile uploaded books, common spreadsheet encodings, a 24,000 row book). See `evals/README.md` and `evals/FAILURE_LOG.md`.

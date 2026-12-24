@@ -74,6 +74,14 @@ def factor_scores(c: Company) -> dict[str, float]:
     }
 
 
+def score_value(c: Company, weights: dict[str, float] | None = None) -> float:
+    """Weighted 0 to 100 exposure score alone, fast enough for a book of thousands of companies."""
+    w = weights or DEFAULT_WEIGHTS
+    total_w = sum(w.values()) or 1.0
+    scores = factor_scores(c)
+    return float(sum(scores[k] * w[k] / total_w for k in w))
+
+
 def risk_score(c: Company, weights: dict[str, float] | None = None) -> tuple[float, pd.DataFrame]:
     """Weighted 0 to 100 exposure score plus a factor breakdown table."""
     w = weights or DEFAULT_WEIGHTS
@@ -84,7 +92,7 @@ def risk_score(c: Company, weights: dict[str, float] | None = None) -> tuple[flo
         for k in w
     ]
     df = pd.DataFrame(rows).sort_values("Contribution", ascending=False).reset_index(drop=True)
-    return float(df["Contribution"].sum()), df
+    return score_value(c, weights), df
 
 
 def risk_tier(score: float) -> str:
@@ -165,9 +173,23 @@ def recommend_retention(c: Company) -> float:
     return 25.0
 
 
+MAX_LAYERS = 100
+
+
 def build_tower(c: Company, score: float, layer_size: float = 10.0, side_a_limit: float = 10.0,
                 total: float | None = None) -> Tower:
+    """Stack layers of `layer_size` above the retention until they add up to `total`.
+    Refuses sizes that could never finish stacking (zero, negative, not a number or too many layers)."""
     total = recommend_limit(c, score) if total is None else float(total)
+    layer_size, side_a_limit = float(layer_size), float(side_a_limit)
+    if not (np.isfinite(layer_size) and layer_size > 0):
+        raise ValueError(f"Layer size must be a positive number, got {layer_size!r}")
+    if not (np.isfinite(total) and total >= 0):
+        raise ValueError(f"Total limit must be zero or more, got {total!r}")
+    if not (np.isfinite(side_a_limit) and side_a_limit >= 0):
+        raise ValueError(f"Side A limit must be zero or more, got {side_a_limit!r}")
+    if total / layer_size > MAX_LAYERS:
+        raise ValueError(f"A ${total:g}M tower in ${layer_size:g}M layers needs more than {MAX_LAYERS} layers")
     retention = recommend_retention(c)
     layers, att, i = [], retention, 0
     while att - retention < total - 1e-9:
@@ -215,7 +237,7 @@ def benchmark_quotes(quotes: pd.DataFrame, indicated: pd.DataFrame) -> pd.DataFr
     15% or more above indication: push back. 5% or more below: best value."""
     m = quotes.merge(indicated[["Layer", "Indicated premium ($M)", "Expected loss ($M)"]], on="Layer", how="left")
     q = pd.to_numeric(m["Quoted premium ($M)"], errors="coerce")
-    m["Quote vs indicated"] = q / m["Indicated premium ($M)"] - 1
+    m["Quote vs indicated"] = (q / m["Indicated premium ($M)"] - 1).round(9)
     m["Quote loss ratio"] = m["Expected loss ($M)"] / q
     m["Verdict"] = np.select(
         [m["Indicated premium ($M)"].isna(), q.isna() | (q <= 0), m["Quote vs indicated"] <= -0.05, m["Quote vs indicated"] >= 0.15],
@@ -229,6 +251,7 @@ def best_quotes(bench: pd.DataFrame) -> pd.DataFrame:
     return ok.loc[ok.groupby("Layer")["Quoted premium ($M)"].idxmin()] if len(ok) else ok
 
 
+MAX_VOLATILITY = 3.0  # 300% a year; a value like 45 is almost surely 45% typed as a whole number
 _TRUE, _FALSE = {"true", "yes", "y", "1", "1.0", "t"}, {"false", "no", "n", "0", "0.0", "f", ""}
 
 
@@ -243,22 +266,40 @@ def _flag(v, col: str) -> bool:
     raise ValueError(f"{col} should be yes or no, got {v!r}")
 
 
-def _num(v, col: str, lo: float = 0.0) -> float:
+def _num(v, col: str, lo: float = 0.0, hi: float = np.inf) -> float:
+    """A finite number from lo to hi. Text like 1,200 or $4,200 reads as a number."""
+    if isinstance(v, str):
+        v = v.strip().replace(",", "").replace("$", "")
     x = float(v)
-    if not np.isfinite(x) or x < lo:
-        raise ValueError(f"{col} should be a number of at least {lo:g}, got {v!r}")
+    if not np.isfinite(x) or x < lo or x > hi:
+        raise ValueError(f"{col} should be a number from {lo:g} to {hi:g}, got {v!r}" if np.isfinite(hi)
+                         else f"{col} should be a number of at least {lo:g}, got {v!r}")
     return x
+
+
+def _count(v, col: str) -> int:
+    x = _num(v, col)
+    if x != int(x):
+        raise ValueError(f"{col} should be a whole number, got {v!r}")
+    return int(x)
+
+
+def _text(v, col: str) -> str:
+    t = "" if pd.isna(v) else str(v).strip()
+    if not t:
+        raise ValueError(f"{col} is blank")
+    return t
 
 
 def company_from_row(r: pd.Series) -> Company:
     """Build a Company from a CSV row, rejecting blanks, text in number columns and impossible values."""
     return Company(
-        name=str(r["name"]), sector=str(r["sector"]), market_cap_m=_num(r["market_cap_m"], "market_cap_m", 1.0),
-        revenue_m=_num(r["revenue_m"], "revenue_m"), volatility=_num(r["volatility"], "volatility"),
-        drawdown=_num(r["drawdown"], "drawdown"), debt_to_equity=_num(r["debt_to_equity"], "debt_to_equity"),
+        name=_text(r["name"], "name"), sector=_text(r["sector"], "sector"), market_cap_m=_num(r["market_cap_m"], "market_cap_m", 1.0),
+        revenue_m=_num(r["revenue_m"], "revenue_m"), volatility=_num(r["volatility"], "volatility", hi=MAX_VOLATILITY),
+        drawdown=_num(r["drawdown"], "drawdown", hi=1.0), debt_to_equity=_num(r["debt_to_equity"], "debt_to_equity"),
         years_public=_num(r["years_public"], "years_public"),
         spac=_flag(r["spac"], "spac"), major_ma=_flag(r["major_ma"], "major_ma"),
-        restatement=_flag(r["restatement"], "restatement"), prior_claims=int(_num(r["prior_claims"], "prior_claims")),
+        restatement=_flag(r["restatement"], "restatement"), prior_claims=_count(r["prior_claims"], "prior_claims"),
     )
 
 
@@ -275,8 +316,7 @@ def score_portfolio(df: pd.DataFrame, weights: dict[str, float] | None = None) -
         except (ValueError, TypeError, OverflowError, KeyError) as e:
             skipped.append(f"row {i + 2} ({r.get('name', '?')}): {e}")
             continue
-        s, _ = risk_score(c, weights)
-        s = round(s, 1)
+        s = round(score_value(c, weights), 1)
         out.append({
             "Company": c.name, "Sector": c.sector, "Market cap ($M)": c.market_cap_m,
             "Risk score": s, "Tier": risk_tier(s),

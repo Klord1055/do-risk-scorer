@@ -1,0 +1,664 @@
+[
+ {
+  "name": "factor_scores_hand_scored",
+  "kind": "factors",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "hand_calc": [
+   "Volatility (0.475 - 0.15) / (0.80 - 0.15) = 50",
+   "Drawdown 0.30 / 0.60 = 50",
+   "Leverage 1.5 / 3.0 = 50",
+   "Sector: Technology base 5.5% on a 1.5% to 7.5% range = (5.5 - 1.5) / 6.0 = 66.667",
+   "Public 2 years: under 3 years = 70",
+   "Major deal = 100, no restatement = 0, one prior claim x 50 = 50"
+  ],
+  "expected": {
+   "Stock volatility": 50.0,
+   "Price drawdown": 50.0,
+   "Leverage": 50.0,
+   "Sector": 66.66666666666667,
+   "Recent IPO / SPAC": 70.0,
+   "M&A activity": 100.0,
+   "Restatement / SEC inquiry": 0.0,
+   "Prior securities claims": 50.0
+  }
+ },
+ {
+  "name": "risk_score_weighted_sum_and_claim_odds",
+  "kind": "score",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "hand_calc": [
+   "Score = .18x50 + .18x50 + .12x50 + .12x66.667 + .12x70 + .08x100 + .12x0 + .08x50",
+   "= 9 + 9 + 6 + 8 + 8.4 + 8 + 0 + 4 = 52.4, tier Elevated (40 to 65)",
+   "Claim odds = 5.5% x (0.4 + 2.6 x 0.524) = 5.5% x 1.7624 = 9.6932%"
+  ],
+  "expected": {
+   "score": 52.4,
+   "tier": "Elevated",
+   "claim_probability": 0.096932
+  }
+ },
+ {
+  "name": "weights_rescale_to_one",
+  "kind": "score",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "weights": {
+   "Stock volatility": 1,
+   "Price drawdown": 1,
+   "Leverage": 0,
+   "Sector": 0,
+   "Recent IPO / SPAC": 0,
+   "M&A activity": 2,
+   "Restatement / SEC inquiry": 0,
+   "Prior securities claims": 0
+  },
+  "hand_calc": [
+   "Weights 1, 1 and 2 out of 4 become 25%, 25% and 50%",
+   "Score = .25x50 + .25x50 + .5x100 = 75, tier High",
+   "Claim odds = 5.5% x (0.4 + 2.6 x 0.75) = 5.5% x 2.35 = 12.925%",
+   "The breakdown table's contributions add up to the same 75"
+  ],
+  "expected": {
+   "score": 75.0,
+   "tier": "High",
+   "claim_probability": 0.12925,
+   "breakdown_total": 75.0
+  }
+ },
+ {
+  "name": "tier_edges",
+  "kind": "tiers",
+  "scores": [
+   19.99,
+   20,
+   39.99,
+   40,
+   64.99,
+   65
+  ],
+  "hand_calc": [
+   "Low under 20, Moderate 20 to under 40, Elevated 40 to under 65, High 65 and up"
+  ],
+  "expected": {
+   "tiers": [
+    "Low",
+    "Moderate",
+    "Moderate",
+    "Elevated",
+    "Elevated",
+    "High"
+   ]
+  }
+ },
+ {
+  "name": "severity_median_scales_with_size",
+  "kind": "severity",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "hand_calc": [
+   "Median claim = 0.6 x 1000^0.45 = 0.6 x 22.3872 = 13.4323 ($M); mu = ln(13.4323) = 2.5977",
+   "sigma fixed at 1"
+  ],
+  "expected": {
+   "median": 13.432330949,
+   "sigma": 1.0
+  }
+ },
+ {
+  "name": "limit_and_retention_benchmarks",
+  "kind": "sizing",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "score": 50,
+  "hand_calc": [
+   "Limit base = 10 + 6.5 x (1000/1000)^0.6 = 16.5; x (0.8 + 0.6 x 0.5) = 18.15; nearest $5M = 20",
+   "Retention = 0.25 + 1.5 x (1000/1000)^0.5 = 1.75, next step up = 2.5"
+  ],
+  "expected": {
+   "limit": 20.0,
+   "retention": 2.5
+  }
+ },
+ {
+  "name": "retention_steps_small_and_huge",
+  "kind": "retentions",
+  "caps": [
+   100,
+   1000,
+   10000,
+   1000000
+  ],
+  "hand_calc": [
+   "$100M: 0.25 + 1.5 x 0.3162 = 0.724, step 1",
+   "$1B: 1.75, step 2.5",
+   "$10B: 0.25 + 1.5 x 3.162 = 4.99, step 5",
+   "$1T: 0.25 + 1.5 x 31.62 = 47.7, above every step so the 25 cap"
+  ],
+  "expected": {
+   "retentions": [
+    1.0,
+    2.5,
+    5.0,
+    25.0
+   ]
+  }
+ },
+ {
+  "name": "tower_stacks_from_the_retention",
+  "kind": "tower",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "score": 50,
+  "layer_size": 10,
+  "side_a": 10,
+  "total": 35,
+  "hand_calc": [
+   "Retention 2.5. Layers of 10 from 2.5: Primary 2.5, Excess 1 at 12.5, Excess 2 at 22.5",
+   "Only 5 is left for Excess 3 at 32.5, so the ABC tower is 35",
+   "Side A DIC sits on top at 37.5"
+  ],
+  "expected": {
+   "names": [
+    "Primary",
+    "Excess 1",
+    "Excess 2",
+    "Excess 3",
+    "Side A DIC"
+   ],
+   "attachments": [
+    2.5,
+    12.5,
+    22.5,
+    32.5,
+    37.5
+   ],
+   "limits": [
+    10.0,
+    10.0,
+    10.0,
+    5.0,
+    10.0
+   ],
+   "total_limit": 35.0
+  }
+ },
+ {
+  "name": "layer_pricing_on_six_known_years",
+  "kind": "layers",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "score": 50,
+  "layer_size": 10,
+  "side_a": 10,
+  "total": 35,
+  "losses": [
+   0,
+   0,
+   5,
+   20,
+   36,
+   40
+  ],
+  "target_loss_ratio": 0.6,
+  "min_rol": 0.01,
+  "hand_calc": [
+   "Primary 10 xs 2.5 pays 0, 0, 2.5, 10, 10, 10: mean 32.5/6 = 5.41667, hit 4 of 6, premium / 0.6 = 9.02778",
+   "Excess 1 10 xs 12.5 pays 0, 0, 0, 7.5, 10, 10: mean 27.5/6 = 4.58333, hit 3 of 6, premium 7.63889",
+   "Excess 2 10 xs 22.5 pays 10 twice: mean 3.33333, premium 5.55556",
+   "Excess 3 5 xs 32.5 pays 3.5 and 5: mean 8.5/6 = 1.41667, premium 2.36111",
+   "Side A 10 xs 37.5 pays 15% of 2.5 once: mean 0.0625, premium max(0.10417, 1% x 10 = 0.1) = 0.10417",
+   "The tower tops out at 37.5: the year of 36 stays inside it, only the year of 40 runs it out, so 1 of 6"
+  ],
+  "expected": {
+   "expected_loss": [
+    5.416666666666667,
+    4.583333333333333,
+    3.3333333333333335,
+    1.4166666666666667,
+    0.0625
+   ],
+   "prob_hit": [
+    0.6666666666666666,
+    0.5,
+    0.3333333333333333,
+    0.3333333333333333,
+    0.16666666666666666
+   ],
+   "premium": [
+    9.027777777777779,
+    7.638888888888888,
+    5.555555555555556,
+    2.361111111111111,
+    0.10416666666666667
+   ],
+   "exhaustion": 0.16666666666666666
+  }
+ },
+ {
+  "name": "minimum_rate_on_line_floor",
+  "kind": "layers",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "score": 50,
+  "layer_size": 10,
+  "side_a": 0,
+  "total": 20,
+  "losses": [
+   0,
+   0,
+   0,
+   0,
+   13
+  ],
+  "target_loss_ratio": 0.5,
+  "min_rol": 0.03,
+  "hand_calc": [
+   "Primary 10 xs 2.5 pays 10 once: mean 2, premium 2 / 0.5 = 4",
+   "Excess 1 10 xs 12.5 pays 0.5 once: mean 0.1, risk price 0.1 / 0.5 = 0.2, below the 3% x 10 = 0.3 floor, so 0.3",
+   "No Side A layer when its limit is 0",
+   "The tower tops out at 2.5 + 20 = 22.5, above the worst year of 13, so it never runs out: 0%"
+  ],
+  "expected": {
+   "expected_loss": [
+    2.0,
+    0.1
+   ],
+   "prob_hit": [
+    0.2,
+    0.2
+   ],
+   "premium": [
+    4.0,
+    0.3
+   ],
+   "exhaustion": 0.0
+  }
+ },
+ {
+  "name": "limit_for_one_in_ten_year_loss",
+  "kind": "limit_needed",
+  "losses_range": 100,
+  "retention": 2.5,
+  "return_period": 10,
+  "hand_calc": [
+   "Losses 0 to 99; the 90th percentile with linear interpolation is at position 0.9 x 99 = 89.1",
+   "Need 89.1 - 2.5 = 86.6 above the retention, rounded up to $5M = 90"
+  ],
+  "expected": {
+   "limit": 90.0
+  }
+ },
+ {
+  "name": "claim_chance_matches_shown_probability",
+  "kind": "claim_chance",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "score": 52.4,
+  "n": 1000000,
+  "tol": 0.0015,
+  "hand_calc": [
+   "Shown odds 9.6932%. First claim chance p1 solves 0.15 p1^2 - 1.15 p1 + 0.096932 = 0",
+   "Chance of any claim = 1 - (1 - p1)(1 - 0.15 p1) = 9.6932% by construction",
+   "Without the calibration it would be about 1 - (1 - .0969)(1 - .0145) = 11.0%"
+  ],
+  "expected": {
+   "any_claim": 0.096932
+  }
+ },
+ {
+  "name": "quote_verdicts_including_exact_edges",
+  "kind": "quotes",
+  "indicated": [
+   [
+    "Primary",
+    1.0,
+    0.6
+   ],
+   [
+    "Excess 1",
+    2.0,
+    1.0
+   ],
+   [
+    "Excess 2",
+    0.5,
+    0.1
+   ]
+  ],
+  "quotes": [
+   [
+    "Primary",
+    "A",
+    1.15
+   ],
+   [
+    "Primary",
+    "B",
+    0.95
+   ],
+   [
+    "Excess 1",
+    "C",
+    2.2
+   ],
+   [
+    "Excess 2",
+    "D",
+    0
+   ],
+   [
+    "Excess 9",
+    "E",
+    1.0
+   ]
+  ],
+  "hand_calc": [
+   "1.15 vs 1.00 is exactly 15% above: push back (15% or more)",
+   "0.95 vs 1.00 is exactly 5% below: best value",
+   "2.2 vs 2.0 is 10% above: in line",
+   "A zero premium: check quote",
+   "Excess 9 is not in the tower: no matching layer",
+   "Best per layer: Primary 0.95 (B) and Excess 1 2.2 (C), so 2 layers"
+  ],
+  "expected": {
+   "verdicts": [
+    "Above indication, push back",
+    "Below indication, best value",
+    "In line",
+    "Check quote",
+    "No matching layer"
+   ],
+   "best_carriers": [
+    "B",
+    "C"
+   ]
+  }
+ },
+ {
+  "name": "improvement_closing_restatement",
+  "kind": "improve",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": true,
+   "prior_claims": 1
+  },
+  "hand_calc": [
+   "Restatement adds 100 x 12% = 12 points, so closing it saves exactly 12",
+   "Base score 52.4 + 12 = 64.4; after the fix 52.4, Elevated"
+  ],
+  "expected": {
+   "first_change": "Close out the restatement or SEC inquiry",
+   "points_saved": 12.0,
+   "new_score": 52.4
+  }
+ },
+ {
+  "name": "bad_tower_settings_are_refused",
+  "kind": "tower_errors",
+  "company": {
+   "name": "Case Co",
+   "sector": "Technology",
+   "market_cap_m": 1000,
+   "revenue_m": 300,
+   "volatility": 0.475,
+   "drawdown": 0.3,
+   "debt_to_equity": 1.5,
+   "years_public": 2,
+   "spac": false,
+   "major_ma": true,
+   "restatement": false,
+   "prior_claims": 1
+  },
+  "score": 50,
+  "settings": [
+   {
+    "layer_size": 0
+   },
+   {
+    "layer_size": -5
+   },
+   {
+    "total": "inf"
+   },
+   {
+    "layer_size": 0.01,
+    "total": 100
+   },
+   {
+    "layer_size": "nan"
+   }
+  ],
+  "hand_calc": [
+   "A zero or negative layer never adds limit, so stacking would never end",
+   "An infinite total or 10,000 layers of $0.01M would also never finish in practice; each must be refused"
+  ],
+  "expected": {
+   "errors": [
+    "ValueError",
+    "ValueError",
+    "ValueError",
+    "ValueError",
+    "ValueError"
+   ]
+  }
+ },
+ {
+  "name": "portfolio_rows_checked",
+  "kind": "portfolio",
+  "rows": [
+   {
+    "name": "Good Co",
+    "sector": "Technology",
+    "market_cap_m": 1000,
+    "revenue_m": 300,
+    "volatility": 0.475,
+    "drawdown": 0.3,
+    "debt_to_equity": 1.5,
+    "years_public": 2,
+    "spac": false,
+    "major_ma": true,
+    "restatement": false,
+    "prior_claims": 1
+   },
+   {
+    "name": "",
+    "sector": "Technology",
+    "market_cap_m": 1000,
+    "revenue_m": 300,
+    "volatility": 0.475,
+    "drawdown": 0.3,
+    "debt_to_equity": 1.5,
+    "years_public": 2,
+    "spac": false,
+    "major_ma": true,
+    "restatement": false,
+    "prior_claims": 1
+   },
+   {
+    "name": "Text Co",
+    "sector": "Technology",
+    "market_cap_m": 1000,
+    "revenue_m": 300,
+    "volatility": "high",
+    "drawdown": 0.3,
+    "debt_to_equity": 1.5,
+    "years_public": 2,
+    "spac": false,
+    "major_ma": true,
+    "restatement": false,
+    "prior_claims": 1
+   },
+   {
+    "name": "Drop Co",
+    "sector": "Technology",
+    "market_cap_m": 1000,
+    "revenue_m": 300,
+    "volatility": 0.475,
+    "drawdown": 1.5,
+    "debt_to_equity": 1.5,
+    "years_public": 2,
+    "spac": false,
+    "major_ma": true,
+    "restatement": false,
+    "prior_claims": 1
+   },
+   {
+    "name": "Flag Co",
+    "sector": "Technology",
+    "market_cap_m": 1000,
+    "revenue_m": 300,
+    "volatility": 0.475,
+    "drawdown": 0.3,
+    "debt_to_equity": 1.5,
+    "years_public": 2,
+    "spac": "maybe",
+    "major_ma": true,
+    "restatement": false,
+    "prior_claims": 1
+   },
+   {
+    "name": "Inf Co",
+    "sector": "Technology",
+    "market_cap_m": "inf",
+    "revenue_m": 300,
+    "volatility": 0.475,
+    "drawdown": 0.3,
+    "debt_to_equity": 1.5,
+    "years_public": 2,
+    "spac": false,
+    "major_ma": true,
+    "restatement": false,
+    "prior_claims": 1
+   }
+  ],
+  "hand_calc": [
+   "Only Good Co can be scored",
+   "Blank name, text volatility, a drop of 150% (above 100% of the price), a yes or no column saying maybe, an infinite size: all skipped"
+  ],
+  "expected": {
+   "scored": [
+    "Good Co"
+   ],
+   "skipped": 5
+  }
+ }
+]

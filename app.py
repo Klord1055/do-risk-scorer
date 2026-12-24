@@ -9,11 +9,17 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+import importlib
+
+import risk.export
+import risk.model
+importlib.reload(risk.model)  # a hot redeploy keeps old modules in memory; load the current code
+importlib.reload(risk.export)
+from risk.export import read_upload, safe_csv
 from risk.model import (DEFAULT_WEIGHTS, SECTOR_BASE_FREQ, Company, benchmark_quotes, best_quotes, build_tower,
                         claim_frequency, company_from_row, exhaustion_probability, improvement_paths,
                         layer_metrics, limit_needed, recommend_limit, recommend_retention,
                         recommended_tower_limit, risk_score, risk_tier, score_portfolio, simulate_losses)
-import importlib
 import ui
 importlib.reload(ui)  # pick up ui.py changes on hot redeploy
 from ui import intro, note, GOLD, GREEN, NAVY, RED, setup, takeaway, wrap
@@ -260,7 +266,7 @@ with tab4:
         bad = bench[bench["Verdict"].isin(["No matching layer", "Check quote"])]
         if len(bad):
             st.warning(f"{len(bad)} quote row{'s' if len(bad) > 1 else ''} could not be compared: pick a layer from the list and enter a premium above zero.")
-        st.download_button("Download quote comparison (CSV)", bench.to_csv(index=False), f"{name}_quote_benchmark.csv")
+        st.download_button("Download quote comparison (CSV)", safe_csv(bench), f"{name}_quote_benchmark.csv")
 
 with tab5:
     st.subheader("Screen a book of companies")
@@ -268,7 +274,7 @@ with tab5:
     book = sample
     if up:
         try:
-            book = pd.read_csv(up)
+            book = read_upload(up.getvalue())
             missing = [c for c in REQUIRED if c not in book.columns]
             if missing:
                 st.error(f"Your file is missing these columns: {', '.join(missing)}. Showing the samples instead.")
@@ -294,11 +300,11 @@ with tab5:
     sc.update_layout(height=390, margin=dict(t=10, b=10))
     st.plotly_chart(sc, width=W, theme=None)
     high = port[port["Tier"].isin(["High", "Elevated"])]
-    takeaway(f"<b>{len(high)} of {len(port)}</b> companies are Elevated or High. Highest: <b>{port.iloc[0]['Company']}</b> "
+    takeaway(f"<b>{len(high)} of {len(port)}</b> companies are Elevated or High. Highest: <b>{html.escape(str(port.iloc[0]['Company']))}</b> "
              f"at {port.iloc[0]['Risk score']:.0f}.")
     st.dataframe(port.style.format({"Market cap ($M)": "{:,.0f}", "Claim probability": "{:.1%}",
                                     "Benchmark limit ($M)": "{:,.0f}", "Retention ($M)": "{:,.2f}"}), width=W, hide_index=True)
-    st.download_button("Download results (CSV)", port.to_csv(index=False), "do_portfolio_scores.csv")
+    st.download_button("Download results (CSV)", safe_csv(port), "do_portfolio_scores.csv")
     st.download_button("Download blank template (CSV)", sample.head(0).to_csv(index=False), "do_template.csv")
 
 with tab6:
