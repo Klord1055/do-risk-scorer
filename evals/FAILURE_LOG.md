@@ -14,3 +14,11 @@ Each row is a failure the evals or stress tests caught in the code as it was on 
 | F8 | review of app.py | A hot redeploy keeps old model code in memory, so new imports could fail live (this broke the live Valuation Engine for 35 minutes on Dec 24) | Same pattern as Valuation Engine | `app.py` reloads `risk.model` and `risk.export` before importing | Pass |
 
 Controls: swapped answers fail 16/16, every numeric answer nudged fails, 12/12 planted bugs caught.
+
+## Reviewer round
+
+| Finding | Fix | Test |
+|---|---|---|
+| A decimal comma like 1,5 was read as 15 | Only thousands commas (1,200) are removed; 1,5 is refused with the reason; 45% reads as 0.45 | test_text_numbers_read_carefully |
+| A one column upload was split on a letter | Separator guessed only among comma, semicolon, tab and bar, else comma | test_one_column_upload_and_spaced_formula |
+| A cell like " =cmd" (space first) slipped past the formula guard | Leading spaces ignored in the check | test_one_column_upload_and_spaced_formula |

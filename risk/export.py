@@ -1,6 +1,7 @@
 """Reading uploaded files in the encodings spreadsheets save, and downloads that open safely in a spreadsheet."""
 from __future__ import annotations
 
+import csv
 import io
 
 import pandas as pd
@@ -10,7 +11,7 @@ FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 def neutralise_formula(v):
     """A text cell a spreadsheet would run as a formula gets a leading apostrophe. Numbers stay numbers."""
-    if isinstance(v, str) and v.startswith(FORMULA_STARTS):
+    if isinstance(v, str) and v.lstrip(" ").startswith(FORMULA_STARTS):
         try:
             float(v.replace(",", "").replace("$", "").replace("%", ""))
             return v
@@ -36,7 +37,12 @@ def read_upload(data: bytes) -> pd.DataFrame:
     last = None
     for enc in encodings:
         try:
-            df = pd.read_csv(io.BytesIO(data), encoding=enc, sep=None, engine="python")
+            text = data.decode(enc)
+            try:
+                sep = csv.Sniffer().sniff(text[:20000], delimiters=",;\t|").delimiter
+            except csv.Error:  # one column, or no clear separator: read it as commas
+                sep = ","
+            df = pd.read_csv(io.StringIO(text), sep=sep)
             df.columns = [str(c).strip().lower().replace(" ", "_") for c in df.columns]
             return df
         except (UnicodeDecodeError, pd.errors.ParserError) as exc:

@@ -107,3 +107,16 @@ def test_big_book_scores_in_seconds():
 def test_simulation_repeats_exactly():
     c = Company("x", "Technology", 1000, 100, .4, .2, .5, 5)
     assert np.array_equal(simulate_losses(c, 50), simulate_losses(c, 50))
+
+
+def test_text_numbers_read_carefully():
+    from risk.model import _num
+    assert _num("$1,200", "x") == 1200 and _num("45%", "x", hi=3) == 0.45 and _num("1,234,567.5", "x") == 1234567.5
+    with pytest.raises(ValueError):
+        _num("1,5", "debt_to_equity")
+
+
+def test_one_column_upload_and_spaced_formula():
+    assert list(read_upload(b"name\nA\nB\n").columns) == ["name"]
+    out = safe_csv(pd.DataFrame({"Company": [" =cmd|' /C calc'!A0"]}))
+    assert "' =cmd" in out

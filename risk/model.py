@@ -5,6 +5,7 @@ Sector frequencies and pricing parameters are illustrative assumptions, editable
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -266,10 +267,16 @@ def _flag(v, col: str) -> bool:
     raise ValueError(f"{col} should be yes or no, got {v!r}")
 
 
+_THOUSANDS = re.compile(r"^-?\d{1,3}(,\d{3})+(\.\d+)?$")
+
+
 def _num(v, col: str, lo: float = 0.0, hi: float = np.inf) -> float:
-    """A finite number from lo to hi. Text like 1,200 or $4,200 reads as a number."""
+    """A finite number from lo to hi. Text like 1,200, $4,200 or 45% reads as a number; a decimal comma like 1,5 is refused, not guessed."""
     if isinstance(v, str):
-        v = v.strip().replace(",", "").replace("$", "")
+        t = v.strip().replace("$", "")
+        if _THOUSANDS.match(t):
+            t = t.replace(",", "")
+        v = float(t[:-1]) / 100 if t.endswith("%") else t
     x = float(v)
     if not np.isfinite(x) or x < lo or x > hi:
         raise ValueError(f"{col} should be a number from {lo:g} to {hi:g}, got {v!r}" if np.isfinite(hi)
