@@ -31,3 +31,5 @@ Weights are normalized to sum to 100%, and factor scores stop rising past 80% vo
 
 **Limits.** Sector base rates, severity and pricing parameters are illustrative assumptions, not carrier filed rates. Sample companies are fictional. The tool is built for structuring and negotiation analysis, not binding pricing.
 
+
+**Uploaded books.** Files saved as UTF-8, UTF-16 or Windows Latin all read, with comma, semicolon or tab separators. Rows with a blank name, text in a number column, a drop above 100% of the price, volatility above 300% or part claims are skipped and listed with the reason. Downloads mark any cell that would run as a spreadsheet formula.

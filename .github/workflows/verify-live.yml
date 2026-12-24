@@ -1,0 +1,92 @@
+name: Verify live apps
+# Opens the live D&O and Chip demos in a headless browser, wakes them if asleep, and checks each runs the fixed code
+# by feeding the D&O app a file the old code could not read and reading the Chip app's own description of the fix.
+on:
+  push:
+    branches: ['claude/project-thread-vksje1']
+    paths: ['.github/workflows/verify-live.yml']
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install playwright==1.48.0
+          python -m playwright install --with-deps chromium
+      - name: Check both apps
+        shell: python
+        run: |
+          import csv, io, sys
+          from playwright.sync_api import sync_playwright
+
+          failures = []
+
+          def open_app(page, url):
+              page.goto(url, timeout=120_000)
+              page.wait_for_timeout(8_000)
+              wake = page.get_by_role("button", name="Yes, get this app back up!")
+              if wake.count():
+                  wake.first.click()
+                  print(f"{url}: was asleep, woke it")
+                  page.wait_for_timeout(120_000)
+                  page.goto(url, timeout=120_000)
+              try:
+                  page.wait_for_selector("[data-testid='stMain'] h1", timeout=180_000)
+              except Exception:
+                  page.screenshot(path="stuck.png", full_page=True)
+                  print(f"{url}: no app title after 3 minutes. Page text:")
+                  print(page.locator("body").inner_text()[:2000])
+                  raise
+
+          # A book saved as UTF-16 (the old code could not read it) with a company name that is a formula.
+          rows = open("data/sample_companies.csv", encoding="utf-8").read().splitlines()
+          rows[1] = "=1+1 Robotics," + rows[1].split(",", 1)[1]
+          open("book_utf16.csv", "wb").write(("\n".join(rows) + "\n").encode("utf-16"))
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(viewport={"width": 1400, "height": 1000})
+              open_app(page, "https://klord-do-risk-scorer.streamlit.app/~/+/")
+              page.get_by_role("tab", name="Portfolio screen").click()
+              page.wait_for_timeout(4_000)
+              page.locator("[data-testid='stFileUploaderDropzoneInput']").first.set_input_files("book_utf16.csv")
+              page.wait_for_timeout(12_000)
+              body = page.locator("body").inner_text()
+              page.screenshot(path="do.png", full_page=True)
+              if "Could not read that file" in body:
+                  failures.append("D&O: the UTF-16 book was not read, so the old code is still live")
+              with page.expect_download(timeout=60_000) as dl:
+                  page.get_by_role("button", name="Download results (CSV)").click()
+              names = [r[0] for r in csv.reader(io.StringIO(open(dl.value.path(), encoding="utf-8").read()))][1:]
+              print("D&O results CSV companies:", names[:12])
+              if "'=1+1 Robotics" in names:
+                  print("D&O: PASS, UTF-16 book read and the formula name made safe (old code could not read the file)")
+              else:
+                  failures.append(f"D&O: expected '=1+1 Robotics in the results CSV, got {names[:12]}")
+
+              page = browser.new_page(viewport={"width": 1400, "height": 1000})
+              open_app(page, "https://klord-chip-exposure.streamlit.app/~/+/")
+              page.get_by_role("tab", name="Methodology").click()
+              page.wait_for_timeout(4_000)
+              page.screenshot(path="chip.png", full_page=True)
+              if page.get_by_text("is counted once in every total and simulation").count():
+                  print("Chip: PASS, the build that counts a repeated company once is live")
+              else:
+                  failures.append("Chip: the Methodology tab does not describe the repeated company fix, so the old build may still be live")
+              metrics = page.locator("[data-testid='stMetric']").all_inner_texts()[:4]
+              print("Chip metrics:", metrics)
+              browser.close()
+
+          if failures:
+              print("\n".join(failures))
+              sys.exit(1)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-screenshots
+          path: "*.png"
