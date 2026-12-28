@@ -90,3 +90,5 @@ jobs:
         with:
           name: live-screenshots
           path: "*.png"
+          # Zero cost rule (Dec 28 2026): screenshots are reproducible, keep 3 days.
+          retention-days: 3
