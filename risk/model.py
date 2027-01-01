@@ -238,7 +238,10 @@ def benchmark_quotes(quotes: pd.DataFrame, indicated: pd.DataFrame) -> pd.DataFr
     15% or more above indication: push back. 5% or more below: best value."""
     m = quotes.merge(indicated[["Layer", "Indicated premium ($M)", "Expected loss ($M)"]], on="Layer", how="left")
     q = pd.to_numeric(m["Quoted premium ($M)"], errors="coerce")
-    m["Quote vs indicated"] = (q / m["Indicated premium ($M)"] - 1).round(9)
+    q = q.astype(float).where(np.isfinite(q) & (q > 0))
+    m["Quoted premium ($M)"] = q
+    indication = m["Indicated premium ($M)"]
+    m["Quote vs indicated"] = (q / indication.where(indication > 0) - 1).round(9)
     m["Quote loss ratio"] = m["Expected loss ($M)"] / q
     m["Verdict"] = np.select(
         [m["Indicated premium ($M)"].isna(), q.isna() | (q <= 0), m["Quote vs indicated"] <= -0.05, m["Quote vs indicated"] >= 0.15],
@@ -249,7 +252,8 @@ def benchmark_quotes(quotes: pd.DataFrame, indicated: pd.DataFrame) -> pd.DataFr
 def best_quotes(bench: pd.DataFrame) -> pd.DataFrame:
     """Lowest valid quote per layer, so a layer quoted by several carriers is counted once."""
     ok = bench[~bench["Verdict"].isin(["No matching layer", "Check quote"])]
-    return ok.loc[ok.groupby("Layer")["Quoted premium ($M)"].idxmin()] if len(ok) else ok
+    # Stable order breaks ties by first receipt. Repeated labels must not select extra rows.
+    return ok.sort_values(["Layer", "Quoted premium ($M)"], kind="stable").drop_duplicates("Layer")
 
 
 MAX_VOLATILITY = 3.0  # 300% a year; a value like 45 is almost surely 45% typed as a whole number
@@ -317,7 +321,7 @@ PORTFOLIO_COLUMNS = ["Company", "Sector", "Market cap ($M)", "Risk score", "Tier
 def score_portfolio(df: pd.DataFrame, weights: dict[str, float] | None = None) -> pd.DataFrame:
     """Score every valid row. Rows that cannot be read are skipped and listed in .attrs["skipped"]."""
     out, skipped = [], []
-    for i, r in df.iterrows():
+    for i, (_, r) in enumerate(df.iterrows()):
         try:
             c = company_from_row(r)
         except (ValueError, TypeError, OverflowError, KeyError) as e:
