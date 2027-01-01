@@ -194,7 +194,7 @@ MUTANTS = {
     "Side A pays every loss above it": ("np.clip(losses - l.attachment, 0, l.limit) * 0.15", "np.clip(losses - l.attachment, 0, l.limit)"),
     "minimum rate on line ignored": ("premium = max(el / target_loss_ratio, min_rol * l.limit)", "premium = el / target_loss_ratio"),
     "tower starts at zero, not the retention": ("layers, att, i = [], retention, 0", "layers, att, i = [], 0.0, 0"),
-    "best quote picks the highest": ('groupby("Layer")["Quoted premium ($M)"].idxmin()', 'groupby("Layer")["Quoted premium ($M)"].idxmax()'),
+    "best quote picks the highest": ('drop_duplicates("Layer")', 'drop_duplicates("Layer", keep="last")'),
     "exhaustion forgets the retention": ("losses > tower.retention + tower.total_limit", "losses > tower.total_limit"),
     "needed limit rounds to nearest, not up": ("5 * np.ceil(need / 5)", "5 * round(need / 5)"),
     "push back needs more than 15%": ('m["Quote vs indicated"] >= 0.15', 'm["Quote vs indicated"] > 0.15'),
